@@ -5,12 +5,33 @@ import { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { LayoutDashboard, User, Settings, ShieldCheck, LogOut } from 'lucide-react';
 import LogoutConfirmModal from '@/components/LogoutConfirmModal';
+import AccountDetailsModal from '@/components/AccountDetailsModal';
 import { useState } from 'react';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 
 export default function ProfilePage() {
     const { user, loading, logout } = useAuth();
     const router = useRouter();
     const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+    const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
+    const [profileData, setProfileData] = useState<any>(null);
+
+    useEffect(() => {
+        if (!loading && user) {
+            const fetchProfile = async () => {
+                try {
+                    const docSnap = await getDoc(doc(db, "users", user.uid));
+                    if (docSnap.exists()) {
+                        setProfileData(docSnap.data());
+                    }
+                } catch (err) {
+                    console.error("Error fetching profile:", err);
+                }
+            };
+            fetchProfile();
+        }
+    }, [user, loading]);
 
     useEffect(() => {
         if (!loading && !user) {
@@ -69,6 +90,7 @@ export default function ProfilePage() {
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.2 }}
+                        onClick={() => setIsAccountModalOpen(true)}
                         className="card-glow-border group bg-[var(--color-brand-card)] p-8 rounded-[30px] border border-[var(--color-brand-border)] hover:border-[var(--color-accent)]/30 transition-all cursor-pointer hover:-translate-y-1"
                     >
                         <div className="relative z-10">
@@ -108,6 +130,11 @@ export default function ProfilePage() {
                     </div>
                 </motion.div>
             </div>
+            <AccountDetailsModal
+                isOpen={isAccountModalOpen}
+                onClose={() => setIsAccountModalOpen(false)}
+                userData={profileData}
+            />
             <LogoutConfirmModal
                 isOpen={isLogoutModalOpen}
                 onClose={() => setIsLogoutModalOpen(false)}
